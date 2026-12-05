@@ -1,5 +1,9 @@
 # HANDOFF OpenCode — Démarche obligatoire
 
+> ⚠️ **HISTORIQUE — remplacé par `tasks/HANDOFF.md`.** Tâches A/B/C faites. La
+> consigne « Tâche A : reverter Alembic » est **périmée** (Alembic reconstruit le
+> 2026-09-05, décision client) : ne pas l'appliquer. Les garde-fous G1–G10 restent valables.
+
 > À suivre **à la lettre**. Ce fichier prime sur l'improvisation.
 > Contexte : projet ATLAS_Insight, HEAD master `11dcac1`. Phases 0/1a/1b/1c/UX livrées.
 > Tu reprends le travail. Des erreurs récurrentes ont dû être corrigées derrière toi —

@@ -1,5 +1,5 @@
 ﻿# Memory — ATLAS_Insight v2
-**Last:** 2026-09-05 — **Dettes techniques soldées** (`e7480bf`, `9cc57f9`). Alembic reconstruit proprement (décision client : reconstruire, pas reverter comme le proposait HANDOFF §A) + SSRF par sitemap fermé + todo.md à jour + lint mécanique. **Backend 341 tests**, front 89 vitest, tsc clean. Prochaine : **Phase 2** (export PDF/Word, vue Archives).
+**Last:** 2026-12-05 — **Phase 2 livrée sauf 2.5** (PR #2 à #5, master `a351e84`) : export PDF (fpdf2), export Word, vue Archives, archivage par lot. **Backend 389 tests**, front 125, tsc clean. Prochaine : **2.5 Entra ID, à cadrer avant tout code**. Reprise : lire `tasks/HANDOFF.md`.
 
 ## Dettes soldées 2026-09-05
 - **Alembic** : les 3 migrations étaient inertes — `initial_schema` ne créait aucune table, et deux révisions partageaient le même ancêtre → `alembic upgrade head` échouait (2 heads), alors que la commande est documentée dans CLAUDE.md. Reconstruit : `8783a989e776` autogénérée avec les 10 tables ; `env.py` dérive l'URL de `settings` + `render_as_batch` ; **`init_db()` n'appelle plus `create_all`** — il route entre `upgrade head` et réparation + `stamp head --purge`. `_repair_legacy_schema()` ajoute tables/colonnes absentes et **lève** sur une NOT NULL sans défaut. Vérifié sur une copie de la vraie base (tamponnée `b6a77fe8f7bc`, révision supprimée → aurait empêché tout démarrage) : adoptée, `school_registry_id` ajoutée, 8 lignes intactes. 8 tests `tests/test_migrations.py`.
@@ -18,7 +18,7 @@
 - **Phase 0** ✅, **1a** ✅, **1b** ✅ (scraper engine multi-vendeurs : SchoolRegistry/SchoolCourse/MarketScanRun ; `BaseScraperAdapter` httpx+sitemap+bornes ; adaptateurs **SCAP/Stub/ORSYS/Cegos/Demos** ; ScannerService diff hash ; endpoints schools CRUD/scan/diff/counts ; UI Écoles/Scans/Journal), **1c** ✅ (gap engine : GapRecommendation+`creation_key`, Closure/Creation scorers 5 facteurs, endpoints analyze/candidates/suggestions/approve/list, UI À fermer/À créer), **UX** ✅ (sidebar hiérarchique, dashboard hub badges, redirections, MarketWatch retiré).
 - Datetime tz : **`_as_utc` (aware UTC des 2 côtés)** — remplace l'ancien fix naïf `datetime.now()` qui cassait à la migration Postgres. NE PAS revenir au naïf.
 - `scraper_strategy` défaut = **`stub`** (enregistré ; "html" n'existe pas → 500 sinon).
-- **Prochaine session : Phase 2** — export PDF (WeasyPrint) + Word (python-docx), vue Archives, archivage avancé. Avant : optimiser perf `gap_service` O(n²)+N+1 (chip `task_8aa9a344`, [[project-atlas-gap-perf]]).
+- **Prochaine session : 2.5 Entra ID** (cadrage d'abord, questions dans `tasks/HANDOFF.md` §2). Phase 2.1–2.4 livrée ; PDF en **fpdf2**, pas WeasyPrint.
 - Fragilité scraping (ponytail, non bloquant) : filtre sitemap `/formation/` hardcodé partagé (orsys+demos) + `<loc>` suivis sans allowlist → durcir au branchement scan réel.
 - Lancer en local : backend `cd backend && python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000` ; frontend `cd frontend && npm install && npm run dev` (port 5173). Admin : `admin@scap.paris` / `admin2026`.
 - Migrations DB : `cd backend && python -m alembic upgrade head` (fonctionne depuis le 05/09 ; l'historique du 28/06 était inerte et à deux têtes). Head courant : `8783a989e776`. Le démarrage de l'app applique déjà les migrations tout seul.
@@ -80,7 +80,7 @@
 | **Workflow post-approbation GapRecommendation** | Roadmap v2 | Création→CourseProposal(draft), Fermeture→archive Course+AuditLog |
 | **score_breakdown = Pydantic model typé (pas str JSON)** | Roadmap v2 | Évite les bugs de validation qu'ont `based_on` et `certification_suggestions` |
 | **Gap analysis : 5 facteurs pondérés (Closure + Creation)** | Phase 1c | schools_validation 30%, category_gap 25%, cert_potential 15%, no_scap_equivalent 15%, recent_discovery 10%. Seuil 40%, est. heures via difflib |
-| **datetime.now() sans timezone pour SQLite** | Phase 1c | SQLite stocke naive — `datetime.now(timezone.utc)` crashe les comparaisons temporelles en pass2 |
+| ~~datetime.now() sans timezone pour SQLite~~ **OBSOLÈTE → `_as_utc` aware UTC (G2)** | Phase 1c | SQLite stocke naive — `datetime.now(timezone.utc)` crashe les comparaisons temporelles en pass2 |
 | **transition-all → transition sur composants UI** | Review Phase 1c | Perf PC Mairie : set Tailwind default (color/bg/opacity/shadow/transform) suffit |
 | **Anim tokens CSS vars liés aux classes Tailwind** | Review Phase 1c | `duration-[var(--duration-normal)]`, `ease-[var(--ease-out)]` connectent tokens emil-design-eng |
 | **Alembic reconstruit plutôt que reverté** | 2026-09-05 | Décision client contre le défaut du HANDOFF §A : le bug « colonne manquante sur base existante » s'était produit 3 fois et exigeait un ALTER manuel. `create_all` n'ajoute jamais de colonne à une table existante |
